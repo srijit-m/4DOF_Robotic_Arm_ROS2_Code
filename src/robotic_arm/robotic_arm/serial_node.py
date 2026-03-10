@@ -20,18 +20,22 @@ class SerialBridge(Node):
     def send_dart_colour(self, msg: String):
         """Function to send data to the esp32. The expected message
         is a string"""
-        if (self.esp32.in_waiting > 0):
+        while (self.esp32.in_waiting > 0):
                 arm_state_raw = self.esp32.readline()
-                self.arm_state_clean = arm_state_raw.decode('utf-8').strip()
+                self.arm_state_clean = arm_state_raw.decode('utf-8', errors = 'ignore').strip()
         if self.arm_state_clean == "BUSY":
             self.red_count = 0
             self.blue_count = 0
-        if (msg.data == "red"):
-            self.red_count += 1
-        elif (msg.data == "blue"):
-            self.blue_count += 1
+        elif self.arm_state_clean == "IDLE":
+            if (msg.data == "red"):
+                self.red_count += 1
+            elif (msg.data == "blue"):
+                self.blue_count += 1
+        if (msg.data == "None"):
+            self.red_count = 0
+            self.blue_count = 0
         #Adding a new line
-        if ((self.red_count > 10 or self.blue_count > 10) and self.arm_state_clean == "IDLE"):
+        if ((self.red_count > 15 or self.blue_count > 15) and self.arm_state_clean == "IDLE"):
             self.esp32.write((msg.data+ '\n').encode())
             self.get_logger().info("Have sent a message")
             self.arm_state_clean = "BUSY"
