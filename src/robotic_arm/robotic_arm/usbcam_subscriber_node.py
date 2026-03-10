@@ -19,6 +19,7 @@ class CameraSubNode(Node):
      
      def cam_callback(self, msg):
          #self.get_logger().info("Message received :)")
+         dart_msg = String()
          cv_img = self.bridge.imgmsg_to_cv2(msg)
          #Now convert the cv image to hsv
          hsvImage = cv2.cvtColor(cv_img, cv2.COLOR_BGR2HSV)
@@ -26,22 +27,29 @@ class CameraSubNode(Node):
          mask_blue = cv2.inRange(hsvImage, lowerLimit, upperLimit)
          mask_blue = cv2.medianBlur(mask_blue, 5) #Remove Noise
          mask_red = self.check_nerf_dart(hsvImage)
-         cv_img_blue_new = self.get_centre(cv_img.copy(), mask_blue)
-         cv_img_red_new = self.get_centre(cv_img.copy(), mask_red)
+         cv_img_blue_new, bx, by = self.get_centre(cv_img.copy(), mask_blue)
+         cv_img_red_new, rx, ry = self.get_centre(cv_img.copy(), mask_red)
          if cv_img_blue_new is not False:
+            if (bx < 85 or by < 85):
+                dart_msg.data = "None"
+            else:
+                dart_msg.data = "blue"
+            self.colour_pub.publish(dart_msg)
             cv2.imshow('Image', cv_img_blue_new)
-            self.get_logger().info("Blue!!!")
-            msg = String()
-            msg.data = "blue"
-            self.colour_pub.publish(msg)        
+            cv2.waitKey(1)        
          elif cv_img_red_new is not False:
-            cv2.imshow('Image', cv_img_red_new)
-            msg = String()
-            msg.data = "red"
-            self.colour_pub.publish(msg)
+            if (rx < 85 or ry < 85):
+                dart_msg.data = "None"
+            else:
+                dart_msg.data = "red"
+            self.colour_pub.publish(dart_msg)
+            cv2.imshow('Image', cv_img_red_new) 
+            cv2.waitKey(1)
          else:
+            dart_msg.data = "None"
+            self.colour_pub.publish_message(dart_msg)
             cv2.imshow('Image', cv_img)
-         cv2.waitKey(1)
+            cv2.waitKey(1)
          
      def cam_callback_red_dart(self, msg):
          #self.get_logger().info("Message received :)")
@@ -89,12 +97,12 @@ class CameraSubNode(Node):
                 # Calculate center for your 20-frame sampling
                 cx = x + w // 2
                 cy = y + h // 2
-                #self.get_logger().info(f"Dart Center: {cx}, {cy}")
-                return cv_img
+                self.get_logger().info(f"Dart Center: {cx}, {cy}")
+                return cv_img, cx, cy
             else:
-                return False
+                return False, 0, 0
          else:
-             return False  
+             return False, 0, 0  
 
 def main(args = None):
     rclpy.init(args = args)
