@@ -47,7 +47,7 @@ class CameraSubNode(Node):
             cv2.waitKey(1)
          else:
             dart_msg.data = "None"
-            self.colour_pub.publish_message(dart_msg)
+            self.colour_pub.publish(dart_msg)
             cv2.imshow('Image', cv_img)
             cv2.waitKey(1)
          

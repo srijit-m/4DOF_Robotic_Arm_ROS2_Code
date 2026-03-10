@@ -9,17 +9,34 @@ data and then sends it over serial to the esp32"""
 class SerialBridge(Node):
     def __init__(self):
         super().__init__("serial_bridge")
-        self.get_logger().info("Node Started...")
+        self.get_logger().info("Node Started yay...")
         self.esp32 = serial.Serial("/dev/ttyUSB0",115200)
         if(self.esp32.is_open):
             self.get_logger().info("Communication with esp32 established...")
-        self.led_data_subscriber_ = self.create_subscription(String,"led_command",self.send_led_data,10)
-    def send_led_data(self, msg: String):
+        self.led_data_subscriber_ = self.create_subscription(String,"dart_colour", self.send_dart_colour,10)
+        self.red_count = 0
+        self.blue_count = 0
+        self.arm_state_clean = "BUSY" #Assume busy for now
+    def send_dart_colour(self, msg: String):
         """Function to send data to the esp32. The expected message
         is a string"""
-        self.get_logger().info(str(msg.data))
+        if (self.esp32.in_waiting > 0):
+                arm_state_raw = self.esp32.readline()
+                self.arm_state_clean = arm_state_raw.decode('utf-8').strip()
+        if self.arm_state_clean == "BUSY":
+            self.red_count = 0
+            self.blue_count = 0
+        if (msg.data == "red"):
+            self.red_count += 1
+        elif (msg.data == "blue"):
+            self.blue_count += 1
         #Adding a new line
-        self.esp32.write((msg.data+ '\n').encode())
+        if ((self.red_count > 10 or self.blue_count > 10) and self.arm_state_clean == "IDLE"):
+            self.esp32.write((msg.data+ '\n').encode())
+            self.get_logger().info("Have sent a message")
+            self.arm_state_clean = "BUSY"
+            self.red_count = 0
+            self.blue_count = 0
     
 def main(args=None):
     rclpy.init(args=args) 

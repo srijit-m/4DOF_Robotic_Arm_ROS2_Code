@@ -27,7 +27,7 @@ class CameraNode(Node):
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)  # Set the frame height to 480 pixels
         self.cap.set(cv2.CAP_PROP_FPS, 30)  # Set the frames per second to 30
         self.bridge = CvBridge()  # Initialize the CvBridge to convert between ROS and OpenCV images
-        self.get_logger().info("Camera obtained!")
+        self.get_logger().info("Camera obtained! Yay!")
 
     def timer_callback(self):
         ret, frame = self.cap.read()  # Capture a frame from the webcam
