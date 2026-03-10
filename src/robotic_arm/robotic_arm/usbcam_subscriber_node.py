@@ -5,26 +5,40 @@ from cv_bridge import CvBridge  # Import CvBridge to convert between ROS and Ope
 from sensor_msgs.msg import Image  # Import the Image message type from sensor_msgs
 import numpy as np
 from PIL import Image as PIL_Image
+from std_msgs.msg import String
 
 class CameraSubNode(Node):
      def __init__(self):
         super().__init__('usbcam_sub_node')  # Initialize the Node with the name 'webcam_node'
-        self.cam_subscriber_subscriber_ = self.create_subscription(Image, 'usbcam_image', self.cam_callback_red_dart, 10)
+        #Make colour publisher as string
+        self.colour_pub = self.create_publisher(String, "dart_colour", 10)
+        self.cam_subscriber_subscriber_ = self.create_subscription(Image, 'usbcam_image', self.cam_callback, 10)
         self.bridge = CvBridge() #Will need this to convert back to a cv image
         self.blue = [255, 0, 0]
         self.red_dart = [0, 0, 255]
      
-     def cam_callback_blue(self, msg):
+     def cam_callback(self, msg):
          #self.get_logger().info("Message received :)")
          cv_img = self.bridge.imgmsg_to_cv2(msg)
          #Now convert the cv image to hsv
          hsvImage = cv2.cvtColor(cv_img, cv2.COLOR_BGR2HSV)
          lowerLimit, upperLimit = self.get_limits(self.blue)
-         mask = cv2.inRange(hsvImage, lowerLimit, upperLimit)
-         mask = cv2.medianBlur(mask, 5) #Remove Noise
-         cv_img_new = self.get_centre(cv_img, mask)
-         if (type(cv_img_new) != bool):
-            cv2.imshow('Image', cv_img_new)
+         mask_blue = cv2.inRange(hsvImage, lowerLimit, upperLimit)
+         mask_blue = cv2.medianBlur(mask_blue, 5) #Remove Noise
+         mask_red = self.check_nerf_dart(hsvImage)
+         cv_img_blue_new = self.get_centre(cv_img.copy(), mask_blue)
+         cv_img_red_new = self.get_centre(cv_img.copy(), mask_red)
+         if cv_img_blue_new is not False:
+            cv2.imshow('Image', cv_img_blue_new)
+            self.get_logger().info("Blue!!!")
+            msg = String()
+            msg.data = "blue"
+            self.colour_pub.publish(msg)        
+         elif cv_img_red_new is not False:
+            cv2.imshow('Image', cv_img_red_new)
+            msg = String()
+            msg.data = "red"
+            self.colour_pub.publish(msg)
          else:
             cv2.imshow('Image', cv_img)
          cv2.waitKey(1)
@@ -46,8 +60,8 @@ class CameraSubNode(Node):
          c = np.uint8([[colour]])
          hsvC = cv2.cvtColor(c, cv2.COLOR_BGR2HSV)
          hue = hsvC[0,0,0]
-         lowerLimit = np.array([max(0, hue - 15), 100, 85], dtype=np.uint8)
-         upperLimit = np.array([min(179, hue + 15), 255, 255], dtype=np.uint8)
+         lowerLimit = np.array([max(0, hue - 10), 100, 70], dtype=np.uint8)
+         upperLimit = np.array([min(179, hue + 10), 255, 255], dtype=np.uint8)
 
          return lowerLimit, upperLimit 
      def check_nerf_dart(self, hsvImage):
@@ -75,7 +89,7 @@ class CameraSubNode(Node):
                 # Calculate center for your 20-frame sampling
                 cx = x + w // 2
                 cy = y + h // 2
-                self.get_logger().info(f"Dart Center: {cx}, {cy}")
+                #self.get_logger().info(f"Dart Center: {cx}, {cy}")
                 return cv_img
             else:
                 return False

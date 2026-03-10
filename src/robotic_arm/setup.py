@@ -21,7 +21,8 @@ setup(
     entry_points={
         'console_scripts': [
             'usbcam_node = robotic_arm.usbcam_node:main',
-            'usbcam_subscriber_node = robotic_arm.usbcam_subscriber_node:main'      
+            'usbcam_subscriber_node = robotic_arm.usbcam_subscriber_node:main',
+            'serial_node = robotic_arm.serial_node:main',      
         ],
     },
 )
